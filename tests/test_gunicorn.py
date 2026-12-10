@@ -1,6 +1,7 @@
 import logging
 from collections import defaultdict
 
+import pytest
 from freezegun import freeze_time
 
 from logger_extra.extras.gunicorn import (
@@ -108,6 +109,48 @@ def test_gunicorn_access_log_filter_defaults_to_no_ignored_paths():
         lineno=1,
         msg="access",
         args=({"U": "/healthz/"},),
+        exc_info=None,
+    )
+
+    assert access_filter.filter(record) is True
+
+
+@pytest.mark.parametrize(
+    ("ignored_path", "request_path"),
+    [
+        ("/readiness", "/readiness/"),
+        ("/readiness/", "/readiness"),
+    ],
+)
+def test_gunicorn_access_log_filter_optionally_matches_trailing_slash(
+    ignored_path, request_path
+):
+    access_filter = GunicornAccessLogFilter(
+        ignored_paths=[ignored_path],
+        match_trailing_slash=True,
+    )
+    record = logging.LogRecord(
+        name="gunicorn.access",
+        level=logging.INFO,
+        pathname="",
+        lineno=1,
+        msg="access",
+        args=({"U": request_path},),
+        exc_info=None,
+    )
+
+    assert access_filter.filter(record) is False
+
+
+def test_gunicorn_access_log_filter_matches_trailing_slash_exactly_by_default():
+    access_filter = GunicornAccessLogFilter(ignored_paths=["/readiness/"])
+    record = logging.LogRecord(
+        name="gunicorn.access",
+        level=logging.INFO,
+        pathname="",
+        lineno=1,
+        msg="access",
+        args=({"U": "/readiness"},),
         exc_info=None,
     )
 

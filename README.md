@@ -154,7 +154,8 @@ logconfig_dict = {
         },
         "access_paths": {
             "()": GunicornAccessLogFilter,
-            "ignored_paths": ["/healthz/", "/readiness/"],
+            "ignored_paths": ["/healthz", "/readiness"],
+            "match_trailing_slash": True,
         },
     },
     "formatters": {
@@ -206,11 +207,10 @@ Notes:
   and will produce a JSON object containing time (in UTC),
   request/response metadata, and any active logger context. The
   `x_forwarded_for` field comes from the incoming request header.
-- **Ignoring access-log paths**: `GunicornAccessLogFilter` can exclude
-  exact request paths from access logs. Configure `ignored_paths` with
-  the paths to exclude; it defaults to an empty list, so no paths are
-  excluded unless configured. Query strings are not part of the path
-  match.
+- **Ignoring access-log paths**: Configure `GunicornAccessLogFilter` with
+  `ignored_paths`. No paths are ignored by default. Matching is exact unless
+  `match_trailing_slash=True`, which also matches paths with or without one
+  trailing slash. Query strings do not affect matching.
 - **Error logs**: `JsonErrorFormatter` formats error messages with an
   ISO 8601 UTC timestamp and the log message. Also note that despite the
   name, all records logged in `gunicorn.error` are not errors, e.g.
