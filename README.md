@@ -131,14 +131,19 @@ RESILIENT_LOGGER = {
 
 This package includes two helpers to format Gunicorn access and error logs as
 structured JSON: `JsonFormatter` and `JsonErrorFormatter` (available at
-`logger_extra.extras.gunicorn`).
+`logger_extra.extras.gunicorn`). `GunicornAccessLogFilter`, available in the
+same module, excludes selected paths from access logs.
 
 Use the following `logconfig_dict` in your Gunicorn configuration (default:
 `gunicorn.conf.py`) to enable JSON output and include the logger context
 filter so request context is available in logs:
 
 ```python
-from logger_extra.extras.gunicorn import JsonErrorFormatter, JsonFormatter
+from logger_extra.extras.gunicorn import (
+    GunicornAccessLogFilter,
+    JsonErrorFormatter,
+    JsonFormatter,
+)
 
 logconfig_dict = {
     "version": 1,
@@ -146,7 +151,11 @@ logconfig_dict = {
     "filters": {
         "context": {
             "()": "logger_extra.filter.LoggerContextFilter",
-        }
+        },
+        "access_paths": {
+            "()": GunicornAccessLogFilter,
+            "ignored_paths": ["/healthz/", "/readiness/"],
+        },
     },
     "formatters": {
         "json": {
@@ -178,6 +187,7 @@ logconfig_dict = {
         "gunicorn.access": {
             "level": "INFO",
             "handlers": ["console"],
+            "filters": ["access_paths"],
             "propagate": False,
         },
         "gunicorn.error": {
@@ -196,6 +206,11 @@ Notes:
   and will produce a JSON object containing time (in UTC),
   request/response metadata, and any active logger context. The
   `x_forwarded_for` field comes from the incoming request header.
+- **Ignoring access-log paths**: `GunicornAccessLogFilter` can exclude
+  exact request paths from access logs. Configure `ignored_paths` with
+  the paths to exclude; it defaults to an empty list, so no paths are
+  excluded unless configured. Query strings are not part of the path
+  match.
 - **Error logs**: `JsonErrorFormatter` formats error messages with an
   ISO 8601 UTC timestamp and the log message. Also note that despite the
   name, all records logged in `gunicorn.error` are not errors, e.g.

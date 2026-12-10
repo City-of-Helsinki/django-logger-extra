@@ -1,8 +1,21 @@
 import datetime
 import json
 import logging
+from collections.abc import Iterable, Mapping
 
 from logger_extra.utils import json_serialize
+
+
+class GunicornAccessLogFilter(logging.Filter):
+    def __init__(self, ignored_paths: Iterable[str] = ()):
+        super().__init__()
+        self.ignored_paths = frozenset(ignored_paths)
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if not isinstance(record.args, Mapping):
+            return True
+
+        return record.args.get("U") not in self.ignored_paths
 
 
 class JsonFormatter(logging.Formatter):
