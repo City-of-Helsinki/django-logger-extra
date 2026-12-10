@@ -3,7 +3,11 @@ from collections import defaultdict
 
 from freezegun import freeze_time
 
-from logger_extra.extras.gunicorn import JsonErrorFormatter, JsonFormatter
+from logger_extra.extras.gunicorn import (
+    GunicornAccessLogFilter,
+    JsonErrorFormatter,
+    JsonFormatter,
+)
 
 
 def test_json_formatter():
@@ -63,6 +67,51 @@ def test_json_formatter():
         '"http_user_agent": "user-agent"'
         "}"
     )
+
+
+def test_gunicorn_access_log_filter_ignores_configured_paths():
+    access_filter = GunicornAccessLogFilter(ignored_paths=["/healthz/", "/readiness/"])
+    record = logging.LogRecord(
+        name="gunicorn.access",
+        level=logging.INFO,
+        pathname="",
+        lineno=1,
+        msg="access",
+        args=({"U": "/readiness/"},),
+        exc_info=None,
+    )
+
+    assert access_filter.filter(record) is False
+
+
+def test_gunicorn_access_log_filter_keeps_other_paths():
+    access_filter = GunicornAccessLogFilter(ignored_paths=["/healthz/", "/readiness/"])
+    record = logging.LogRecord(
+        name="gunicorn.access",
+        level=logging.INFO,
+        pathname="",
+        lineno=1,
+        msg="access",
+        args=({"U": "/graphql/"},),
+        exc_info=None,
+    )
+
+    assert access_filter.filter(record) is True
+
+
+def test_gunicorn_access_log_filter_defaults_to_no_ignored_paths():
+    access_filter = GunicornAccessLogFilter()
+    record = logging.LogRecord(
+        name="gunicorn.access",
+        level=logging.INFO,
+        pathname="",
+        lineno=1,
+        msg="access",
+        args=({"U": "/healthz/"},),
+        exc_info=None,
+    )
+
+    assert access_filter.filter(record) is True
 
 
 def test_json_error_formatter():
