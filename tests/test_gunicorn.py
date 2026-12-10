@@ -12,7 +12,8 @@ def test_json_formatter():
         {
             "t": "[31/Jan/2000:23:59:59 +03:00]",
             "h": "remote-addr",
-            "{x-forwarded-for}o": "x-forwarded-for",
+            "{x-forwarded-for}i": "request-x-forwarded-for",
+            "{x-forwarded-for}o": "response-x-forwarded-for",
             "{x-request-id}o": "x-request-id",
             "u": "remote-user",
             "B": 123,
@@ -47,7 +48,7 @@ def test_json_formatter():
         '"time": "2000-01-31T20:59:59+00:00", '
         '"source": "gunicorn.access", '
         '"remote_addr": "remote-addr", '
-        '"x_forwarded_for": "x-forwarded-for", '
+        '"x_forwarded_for": "request-x-forwarded-for", '
         '"request_id": "x-request-id", '
         '"remote_user": "remote-user", '
         '"bytes_sent": 123, '

@@ -18,7 +18,7 @@ class JsonFormatter(logging.Formatter):
             "time": response_time.isoformat(),
             "source": "gunicorn.access",
             "remote_addr": record.args["h"],
-            "x_forwarded_for": record.args["{x-forwarded-for}o"],
+            "x_forwarded_for": record.args["{x-forwarded-for}i"],
             "request_id": record.args["{x-request-id}o"],
             "remote_user": record.args["u"],
             "bytes_sent": record.args["B"],
