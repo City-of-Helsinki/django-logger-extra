@@ -7,15 +7,25 @@ from logger_extra.utils import json_serialize
 
 
 class GunicornAccessLogFilter(logging.Filter):
-    def __init__(self, ignored_paths: Iterable[str] = ()):
+    def __init__(
+        self,
+        ignored_paths: Iterable[str] = (),
+        match_trailing_slash: bool = False,
+    ):
         super().__init__()
-        self.ignored_paths = frozenset(ignored_paths)
+        self.match_trailing_slash = match_trailing_slash
+        self.ignored_paths = frozenset(self._normalize(path) for path in ignored_paths)
 
     def filter(self, record: logging.LogRecord) -> bool:
         if not isinstance(record.args, Mapping):
             return True
 
-        return record.args.get("U") not in self.ignored_paths
+        return self._normalize(record.args.get("U")) not in self.ignored_paths
+
+    def _normalize(self, path: str | None) -> str | None:
+        if self.match_trailing_slash and path and len(path) > 1:
+            return path.removesuffix("/")
+        return path
 
 
 class JsonFormatter(logging.Formatter):
