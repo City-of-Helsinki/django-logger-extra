@@ -129,14 +129,16 @@ RESILIENT_LOGGER = {
 
 ## Gunicorn Logging Formatters
 
-This package includes two helpers to format Gunicorn access and error logs as
-structured JSON: `JsonFormatter` and `JsonErrorFormatter` (available at
-`logger_extra.extras.gunicorn`). `GunicornAccessLogFilter`, available in the
-same module, excludes selected paths from access logs.
+This package includes helpers for structured JSON logging with Gunicorn. They
+are available at `logger_extra.extras.gunicorn`.
+
+- `JsonFormatter` formats access logs.
+- `JsonErrorFormatter` formats Gunicorn's own logs.
+- `GunicornAccessLogFilter` excludes selected paths from access logs.
 
 Use the following `logconfig_dict` in your Gunicorn configuration (default:
-`gunicorn.conf.py`) to enable JSON output and include the logger context
-filter so request context is available in logs:
+`gunicorn.conf.py`) to enable JSON output for all of them. The parts marked as
+optional can be removed.
 
 ```python
 from logger_extra.extras.gunicorn import (
@@ -149,9 +151,11 @@ logconfig_dict = {
     "version": 1,
     "disable_existing_loggers": False,
     "filters": {
+        # Optional: adds the logger context to application logs.
         "context": {
             "()": "logger_extra.filter.LoggerContextFilter",
         },
+        # Optional: excludes paths such as health checks from access logs.
         "access_paths": {
             "()": GunicornAccessLogFilter,
             "ignored_paths": ["/healthz", "/readiness"],
@@ -159,36 +163,47 @@ logconfig_dict = {
         },
     },
     "formatters": {
-        "json": {
+        "json_access": {
             "()": JsonFormatter,
         },
         "json_error": {
             "()": JsonErrorFormatter,
         },
+        # Optional: formats application logs, used by "app_console".
+        "json_app": {
+            "()": "logger_extra.formatter.JSONFormatter",
+        },
     },
     "handlers": {
-        "console": {
+        "access_console": {
             "class": "logging.StreamHandler",
-            "formatter": "json",
-            "filters": ["context"],
+            "formatter": "json_access",
             "stream": "ext://sys.stdout",
         },
         "error_console": {
             "class": "logging.StreamHandler",
             "formatter": "json_error",
-            "filters": ["context"],
             "stream": "ext://sys.stderr",
         },
+        # Optional: formats application logs written to the root logger.
+        # Not needed if your Django LOGGING already configures them.
+        "app_console": {
+            "class": "logging.StreamHandler",
+            "formatter": "json_app",
+            "filters": ["context"],
+            "stream": "ext://sys.stdout",
+        },
     },
+    # Required. Without "app_console", use "handlers": [].
     "root": {
-        "handlers": ["console"],
+        "handlers": ["app_console"],
         "level": "INFO",
     },
     "loggers": {
         "gunicorn.access": {
             "level": "INFO",
-            "handlers": ["console"],
-            "filters": ["access_paths"],
+            "handlers": ["access_console"],
+            "filters": ["access_paths"],  # Optional.
             "propagate": False,
         },
         "gunicorn.error": {
@@ -204,21 +219,25 @@ logconfig_dict = {
 Notes:
 
 - **Access logs**: `JsonFormatter` expects Gunicorn access log fields
-  and will produce a JSON object containing time (in UTC),
-  request/response metadata, and any active logger context. The
-  `x_forwarded_for` field comes from the incoming request header.
-- **Ignoring access-log paths**: Configure `GunicornAccessLogFilter` with
-  `ignored_paths`. No paths are ignored by default. Matching is exact unless
-  `match_trailing_slash=True`, which also matches paths with or without one
-  trailing slash. Query strings do not affect matching.
+  and will produce a JSON object containing time (in UTC) and
+  request/response metadata. The `x_forwarded_for` field comes from the
+  incoming request header.
+- **Ignoring access-log paths**: `GunicornAccessLogFilter` ignores no paths by
+  default. Matching is exact unless `match_trailing_slash=True`, which also
+  matches paths with or without one trailing slash. Query strings do not
+  affect matching.
 - **Error logs**: `JsonErrorFormatter` formats error messages with an
   ISO 8601 UTC timestamp and the log message. Also note that despite the
   name, all records logged in `gunicorn.error` are not errors, e.g.
   gunicorn's start-up messages are logged through this.
-- **Context filter**: Adding `logger_extra.filter.LoggerContextFilter`
-  to the `filters` and attaching it to handlers ensures context created
-  by `logger_extra.logger_context` is included under `request_id` and
-  other context keys.
+- **Root logger**: Gunicorn merges `logconfig_dict` over its own defaults, and
+  the default `root` logger refers to a handler that this example replaces, so
+  always define `root`. Do not attach `JsonFormatter` to it, because that
+  formatter only supports Gunicorn access log records.
+- **Context filter**: `LoggerContextFilter` adds the context created by
+  `logger_extra.logger_context`, such as `request_id`, to log records, and
+  `JSONFormatter` outputs it under `context`. The Gunicorn formatters ignore
+  it, so attach the filter only to handlers that use `JSONFormatter`.
 - **Gunicorn usage**: If you're using a non-default name for your
   config file, point Gunicorn to your config file when starting,
   e.g. `gunicorn -c my_gunicorn_conf.py myapp.wsgi:application`.
