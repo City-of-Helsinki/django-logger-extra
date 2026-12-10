@@ -194,7 +194,8 @@ Notes:
 
 - **Access logs**: `JsonFormatter` expects Gunicorn access log fields
   and will produce a JSON object containing time (in UTC),
-  request/response metadata, and any active logger context.
+  request/response metadata, and any active logger context. The
+  `x_forwarded_for` field comes from the incoming request header.
 - **Error logs**: `JsonErrorFormatter` formats error messages with an
   ISO 8601 UTC timestamp and the log message. Also note that despite the
   name, all records logged in `gunicorn.error` are not errors, e.g.
