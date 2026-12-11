@@ -1,6 +1,24 @@
 <!-- DOCTOC SKIP -->
 # Changelog
 
+## [1.4.0](https://github.com/City-of-Helsinki/django-logger-extra/compare/v1.3.1...v1.4.0) (2026-12-11)
+
+
+### Features
+
+* Add configurable Gunicorn access path filter ([daf2e07](https://github.com/City-of-Helsinki/django-logger-extra/commit/daf2e0709e0f3827977bb841645033ba6cd95659))
+* Optionally match trailing slash paths ([5dfcc66](https://github.com/City-of-Helsinki/django-logger-extra/commit/5dfcc665bd092513b58a792662cc14c5c42152a5))
+
+
+### Bug Fixes
+
+* Use incoming X-Forwarded-For header ([498164a](https://github.com/City-of-Helsinki/django-logger-extra/commit/498164a903897e17a632f9c98552abdd9ba24771))
+
+
+### Documentation
+
+* Fix root logger and optional parts in the Gunicorn example ([aa768b8](https://github.com/City-of-Helsinki/django-logger-extra/commit/aa768b8451a5baf85ec8855ed25ec97c3a9cb9e4))
+
 ## [1.3.1](https://github.com/City-of-Helsinki/django-logger-extra/compare/v1.3.0...v1.3.1) (2026-11-05)
 
 
